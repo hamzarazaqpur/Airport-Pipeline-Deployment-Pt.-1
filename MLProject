@@ -6,13 +6,14 @@ entry_points:
     import_data:
         parameters:
             input_path: {type: str, default: "C:/Users/Hamza/d602-deployment-task-2/data/T_ONTIME_REPORTING.csv"}
-            output_path: {type: str, default: "C:/Users/Hamza/d602-deployment-task-2/data/cleaned_data_"}
-        command: "python import_data.py --input_path {input_path}"
+            output_path: {type: str, default: "C:/Users/Hamza/d602-deployment-task-2/data/cleaned_data_initial.csv"}
+        command: "python import_data.py --input_path {input_path} --output_path {output_path}"
         
     clean_data:
         parameters:
-            processed_path: {type: str}
-        command: "python clean_data.py --processed_path {processed_path}"
+            input_path: {type: str}
+            output_path: {type: str, default: "C:/Users/Hamza/d602-deployment-tasl-2/data/cleaned_data.csv"}
+        command: "python clean_data.py --input_path {input_path} --output_path {output_path}"
         
     poly_regressor_Python_1.0.0:
         parameters:
