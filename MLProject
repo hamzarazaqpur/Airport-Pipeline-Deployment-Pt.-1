@@ -17,5 +17,5 @@ entry_points:
         
     poly_regressor_Python_1.0.0:
         parameters:
-            output_path: {type: str}
-        command: "python poly_regressor_Python_1.0.0.py --input_path {input_path} --output_path {output_path}"
+            input_path: {type: str}
+        command: "python poly_regressor_Python_1.0.0.py --input_path {input_path}"
