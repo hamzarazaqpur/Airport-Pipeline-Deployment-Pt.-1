@@ -3,19 +3,18 @@ name: airline_model
 conda_env: pipeline_env.yaml
 
 entry_points:
-    poly_regressor_Python_1.0.0:
-        parameters:
-            input_path: {type: str}
-            output_path: {type: str}
-        command: "python poly_regressor_Python_1.0.0.py --input_path {input_path} --output_path {output_path}"
-        
-        
     import_data:
         parameters:
-            data_path: {type: str}
-        command: "python import_data.py --data_path {data_path}"
+            input_path: {type: str, default: "C:/Users/Hamza/d602-deployment-task-2/data/T_ONTIME_REPORTING.csv"}
+            output_path: {type: str, default: "C:/Users/Hamza/d602-deployment-task-2/data/cleaned_data_"}
+        command: "python import_data.py --input_path {input_path}"
         
     clean_data:
         parameters:
             processed_path: {type: str}
         command: "python clean_data.py --processed_path {processed_path}"
+        
+    poly_regressor_Python_1.0.0:
+        parameters:
+            output_path: {type: str}
+        command: "python poly_regressor_Python_1.0.0.py --input_path {input_path} --output_path {output_path}"
