@@ -15,14 +15,16 @@
 # Dependencies:
 # * cleaned_data.csv is the input data file, structured appropriately.  The structure of this data file must be:
 # 
-# | YEAR | MONTH | DAY | DAY_OF_WEEK | ORG_AIRPORT | DEST_AIRPORT | SCHEDULED_DEPARTURE | DEPARTURE_TIME | DEPARTURE_DELAY | SCHEDULED_ARRIVAL | ARRIVAL_TIME | ARRIVAL_DELAY |
-# |:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|
-# | integer | integer | integer | integer | string | string | integer | integer | integer | integer | integer | integer |
-# 
 # Outputs:
 # * log file named "polynomial_regression.txt" containing information about the model training process
 # * MLFlow experiment named with current date containing model training runs, one for each value of the Ridge regression penalty
 # 
+# | YEAR | MONTH | DAY | DAY_OF_WEEK | ORG_AIRPORT | DEST_AIRPORT | SCHEDULED_DEPARTURE | DEPARTURE_TIME | DEPARTURE_DELAY | SCHEDULED_ARRIVAL | ARRIVAL_TIME | ARRIVAL_DELAY |
+# |:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|
+# | integer | integer | integer | integer | string | string | integer | integer | integer | integer | integer | integer |
+# 
+
+# In[1]:
 
 
 # Here we import the packages we will need
@@ -44,6 +46,10 @@ import os
 import pickle
 import json
 
+
+# In[2]:
+
+
 # set up the argument parser
 parser = argparse.ArgumentParser(description='Parse the parameters for the polynomial regression')
 parser.add_argument('num_alphas', metavar='N', type=int, help='Number of Lasso penalty increments')
@@ -53,6 +59,10 @@ order = 1
 # Uncomment the two lines above and comment the line below to run this script from the command prompt or as part of an 
 # MLFlow pipeline
 num_alphas = 20
+
+
+# In[3]:
+
 
 # configure logger
 logname = "polynomial_regression.txt"
@@ -64,9 +74,17 @@ logging.basicConfig(filename=logname,
 logging.getLogger('matplotlib.font_manager').disabled = True
 logging.info("Flight Departure Delays Polynomial Regression Model Log")
 
+
+# In[4]:
+
+
 # read the data file
 df = pd.read_csv("cleaned_data.csv")
 tab_info=pd.DataFrame(df.dtypes).T.rename(index={0:'column type'})
+
+
+# In[5]:
+
 
 def grab_month_year(df:pd.DataFrame) -> tuple:
     """
@@ -98,6 +116,10 @@ def grab_month_year(df:pd.DataFrame) -> tuple:
     else:
         year = int(years[0])
     return (month, year)
+
+
+# In[6]:
+
 
 def format_hour(string: str) -> datetime:
     """
@@ -173,6 +195,10 @@ def create_flight_time(df: pd.DataFrame, col: str) -> pd.Series:
             list.append(combine_date_hour(cols))
     return pd.Series(list)
 
+
+# In[7]:
+
+
 def create_df(df: pd.DataFrame) -> pd.DataFrame:
     """
     create_df is a function that wrangles data within a flight departure delay data frame into the format needed for ML training.
@@ -208,12 +234,20 @@ def create_df(df: pd.DataFrame) -> pd.DataFrame:
                       as_index = False).mean()
     return df3
 
+
+# In[8]:
+
+
 nowdate = datetime.date.today()
 # creates an experiment name that changes every day
 experiment_name = "Airport Departure Delays, experiment run on " + str(nowdate)
 # creates new experiment if there is not one yet today, otherwise sets the experiment to the existing one for today
 experiment = mlflow.set_experiment(experiment_name)
 run_name = "Run started at " + datetime.datetime.now().strftime("%H:%M")
+
+
+
+# In[9]:
 
 
 df['DATE'] = pd.to_datetime(df[['YEAR','MONTH', 'DAY']])
@@ -224,11 +258,23 @@ df['DEPARTURE_TIME'] = df['DEPARTURE_TIME'].apply(format_hour)
 df['SCHEDULED_ARRIVAL'] = df['SCHEDULED_ARRIVAL'].apply(format_hour)
 df['ARRIVAL_TIME'] = df['ARRIVAL_TIME'].apply(format_hour)
 
+
+# In[10]:
+
+
 # define training data as the first 3 weeks of the month, and test data as that from the fourth week of the month
 df_train = df[df['SCHEDULED_DEPARTURE'].apply(lambda x:x.date()) < datetime.date(year, month, 23)]
 df_test  = df[df['SCHEDULED_DEPARTURE'].apply(lambda x:x.date()) > datetime.date(year, month, 23)]
 
+
+# In[11]:
+
+
 df3 = create_df(df_train)
+
+
+# In[12]:
+
 
 # perform one-hot encoding of all destination airports in training data
 label_encoder = LabelEncoder()
@@ -248,8 +294,16 @@ Y = np.array(df3['DEPARTURE_DELAY'])
 Y = Y.reshape(len(Y), 1)
 logging.info("Airport one-hot encoding successful")
 
+
+# In[13]:
+
+
 # train/validation split at 30%
 X_train, X_validate, Y_train, Y_validate = train_test_split(X, Y, test_size=0.3)
+
+
+# In[14]:
+
 
 with mlflow.start_run(experiment_id = experiment.experiment_id, run_name=run_name):
     score_min = 10000
@@ -289,6 +343,10 @@ with mlflow.start_run(experiment_id = experiment.experiment_id, run_name=run_nam
 mlflow.end_run()
 logging.info("Model training loop completed with %s iterations", count-1)
 
+
+# In[15]:
+
+
 # create a data frame of the test data
 df3 = create_df(df_test)
 
@@ -324,6 +382,10 @@ Y_test = np.array(df3['DEPARTURE_DELAY'])
 Y_test = Y_test.reshape(len(Y_test), 1)
 logging.info("Wrangling of test data successful")
 
+
+# In[16]:
+
+
 # create polynomial features based on order
 X_ = poly.fit_transform(X_test)
 # predict on last week of month data
@@ -332,7 +394,15 @@ score = metrics.mean_squared_error(result, Y_test)
 logging.info('Test Data MSE = {}'.format(round(score, 2)))
 logging.info("Predictions using test data successful")
 
+
+# In[17]:
+
+
 logging.info('Test Data average delay = {:.2f} min'.format(np.sqrt(score)))
+
+
+# In[18]:
+
 
 # export final model
 filename = 'finalized_model.pkl'
@@ -340,10 +410,13 @@ pickle.dump(ridgereg, open(filename, 'wb'))
 logging.info("Final model export successful")
 
 
+# In[40]:
+
+
 # create and export model performance plot
 tips = pd.DataFrame()
-tips["prediction"] = pd.Series([float(s) for s in result[:,0]]) 
-tips["original_data"] = pd.Series([float(s) for s in Y[:,0]]) 
+tips["prediction"] = pd.Series(result.ravel())
+tips["original_data"] = pd.Series(Y.ravel()) 
 sns.jointplot(x="original_data", y="prediction", data=tips, height = 6, ratio = 7,
               joint_kws={'line_kws':{'color':'limegreen'}}, kind='reg')
 plt.xlabel('Mean delays (min)', fontsize = 15)
@@ -351,6 +424,9 @@ plt.ylabel('Predictions (min)', fontsize = 15)
 plt.plot(list(range(-10,25)), list(range(-10,25)), linestyle = ':', color = 'r')
 plt.savefig("model_performance_test.jpg",dpi=300)
 logging.info("Model performance plot export successful")
+
+
+# In[52]:
 
 
 # TO DO: create an MLFlow run within the current experiment that logs the following as artifacts, parameters, 
@@ -362,7 +438,19 @@ logging.info("Model performance plot export successful")
 
 with mlflow.start_run(experiment_id = experiment.experiment_id, run_name = "Final Model - Test Data"):
     # YOUR CODE GOES HERE
+    mlflow.log_artifact("import_data.log", artifact_path="logs")
+    mlflow.log_artifact("clean_data.log", artifact_path="logs")
+    mlflow.log_param("alpha", alpha)
+    mlflow.log_param("order", order)
+    mlflow.log_artifact("model_performance_test.jpg")
+    mlflow.log_metric("mse", score)
+    mlflow.log_metric("average_delay", np.sqrt(score))
+
 mlflow.end_run()
+
+
+# In[21]:
+
 
 logging.shutdown()
 
