@@ -302,10 +302,10 @@ logging.info("Airport one-hot encoding successful")
 X_train, X_validate, Y_train, Y_validate = train_test_split(X, Y, test_size=0.3)
 
 
-# In[14]:
+# In[53]:
 
 
-with mlflow.start_run(experiment_id = experiment.experiment_id, run_name=run_name):
+with mlflow.start_run(experiment_id = experiment.experiment_id, run_name=run_name, nested=True):
     score_min = 10000
     alpha_max = num_alphas * 2
     count = 1
@@ -426,7 +426,7 @@ plt.savefig("model_performance_test.jpg",dpi=300)
 logging.info("Model performance plot export successful")
 
 
-# In[52]:
+# In[54]:
 
 
 # TO DO: create an MLFlow run within the current experiment that logs the following as artifacts, parameters, 
@@ -436,7 +436,7 @@ logging.info("Model performance plot export successful")
 # 3.  the performance plot
 # 4.  the model performance metrics (mean squared error and the average delay in minutes)
 
-with mlflow.start_run(experiment_id = experiment.experiment_id, run_name = "Final Model - Test Data"):
+with mlflow.start_run(experiment_id = experiment.experiment_id, run_name = "Final Model - Test Data", nested=True):
     # YOUR CODE GOES HERE
     mlflow.log_artifact("import_data.log", artifact_path="logs")
     mlflow.log_artifact("clean_data.log", artifact_path="logs")
